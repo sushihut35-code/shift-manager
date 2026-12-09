@@ -6,10 +6,12 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
-import { fromISO } from "@/lib/date";
+import { addYearsISO, fromISO } from "@/lib/date";
 
 interface YearNavigatorProps {
   centerDate: string; // 現在見ている位置の日付
+  yearStart: string; // 表示中の年の1月1日
+  canToday: boolean; // 今日が表示中の年のグリッド内にあるか（無い年では「今日」でURL遷移する）
   onScrollByDays: (days: number) => void;
   onScrollMonth: (n: number) => void;
   onScrollToday: () => void;
@@ -17,6 +19,8 @@ interface YearNavigatorProps {
 
 export function YearNavigator({
   centerDate,
+  yearStart,
+  canToday,
   onScrollByDays,
   onScrollMonth,
   onScrollToday,
@@ -25,6 +29,29 @@ export function YearNavigator({
 
   return (
     <div className="space-y-2">
+      {/* 年の切り替え（?year= で任意の年を表示） */}
+      <div className="flex items-center justify-between">
+        <Link
+          href={`/?year=${addYearsISO(yearStart, -1)}`}
+          className="flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900 px-2 py-1"
+          aria-label="前年へ"
+        >
+          <ChevronLeft className="w-4 h-4" />
+          前年
+        </Link>
+        <p className="font-semibold text-sm">
+          {format(fromISO(yearStart), "yyyy年")}
+        </p>
+        <Link
+          href={`/?year=${addYearsISO(yearStart, 1)}`}
+          className="flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900 px-2 py-1"
+          aria-label="翌年へ"
+        >
+          翌年
+          <ChevronRight className="w-4 h-4" />
+        </Link>
+      </div>
+
       {/* 移動ボタンと現在位置 */}
       <div className="flex items-center gap-1">
         <Button
@@ -72,14 +99,23 @@ export function YearNavigator({
 
       {/* 今日＋表示切替 */}
       <div className="flex gap-2 items-center">
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={onScrollToday}
-          className="px-3"
-        >
-          今日
-        </Button>
+        {canToday ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onScrollToday}
+            className="px-3"
+          >
+            今日
+          </Button>
+        ) : (
+          <Link
+            href="/"
+            className="px-3 py-1.5 text-sm font-medium rounded-md bg-secondary text-secondary-foreground"
+          >
+            今日
+          </Link>
+        )}
         <div className="flex gap-2 flex-1" role="group" aria-label="表示切替">
           <span className="flex-1 text-center text-xs font-medium rounded-lg bg-blue-600 text-white py-1.5">
             年表示

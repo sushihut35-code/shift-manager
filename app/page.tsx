@@ -85,6 +85,7 @@ function HomePageInner() {
 
   return (
     <YearlyShiftBoard
+      key={yearStart} // 年が変わったらスクロール位置などの全stateを作り直す
       staff={staff}
       shifts={yearShifts}
       yearStart={yearStart}

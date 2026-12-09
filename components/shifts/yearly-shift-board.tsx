@@ -162,6 +162,8 @@ export function YearlyShiftBoard({
     <div className="space-y-3">
       <YearNavigator
         centerDate={centerDate}
+        yearStart={yearStart}
+        canToday={todayISO !== "" && days.includes(todayISO)}
         onScrollByDays={(n) => scrollToDate(addDaysISO(centerDate, n))}
         onScrollMonth={(n) =>
           scrollToDate(getMonthStart(addMonthsISO(centerDate, n)))
