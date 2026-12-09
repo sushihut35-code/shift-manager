@@ -8,7 +8,12 @@ import Link from "next/link";
 import { UserPlus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { getStaff, getShifts } from "@/lib/local-db";
-import { getWeekStart, getYearStart, addDaysISO, getYearDays } from "@/lib/date";
+import {
+  getWeekStart,
+  getYearStart,
+  addDaysISO,
+  addYearsISO,
+} from "@/lib/date";
 import { WeeklyShiftBoard } from "@/components/shifts/weekly-shift-board";
 import { YearlyShiftBoard } from "@/components/shifts/yearly-shift-board";
 import type { StaffDTO, ShiftDTO } from "@/types";
@@ -78,9 +83,11 @@ function HomePageInner() {
       searchParams.get("week") ??
       ""
   );
-  const yearEnd = getYearDays(yearStart).at(-1)!;
+  // 年表示グリッドは前年〜翌年の3年分のため、シフトも同範囲で読み込む
+  const rangeStart = addYearsISO(yearStart, -1);
+  const rangeEnd = addDaysISO(addYearsISO(yearStart, 2), -1);
   const yearShifts = shifts.filter(
-    (v) => v.date >= yearStart && v.date <= yearEnd
+    (v) => v.date >= rangeStart && v.date <= rangeEnd
   );
 
   return (

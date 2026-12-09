@@ -6,12 +6,11 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
-import { addYearsISO, fromISO } from "@/lib/date";
+import { addYearsISO, fromISO, getYearStart } from "@/lib/date";
 
 interface YearNavigatorProps {
   centerDate: string; // 現在見ている位置の日付
-  yearStart: string; // 表示中の年の1月1日
-  canToday: boolean; // 今日が表示中の年のグリッド内にあるか（無い年では「今日」でURL遷移する）
+  canToday: boolean; // 今日がグリッド範囲内にあるか（無いとき「今日」でURL遷移する）
   onScrollByDays: (days: number) => void;
   onScrollMonth: (n: number) => void;
   onScrollToday: () => void;
@@ -19,20 +18,21 @@ interface YearNavigatorProps {
 
 export function YearNavigator({
   centerDate,
-  yearStart,
   canToday,
   onScrollByDays,
   onScrollMonth,
   onScrollToday,
 }: YearNavigatorProps) {
   const label = format(fromISO(centerDate), "yyyy年M月");
+  // 年ラベルとリンクは見ている位置の年に追従させる
+  const viewYearStart = getYearStart(centerDate);
 
   return (
     <div className="space-y-2">
       {/* 年の切り替え（?year= で任意の年を表示） */}
       <div className="flex items-center justify-between">
         <Link
-          href={`/?year=${addYearsISO(yearStart, -1)}`}
+          href={`/?year=${addYearsISO(viewYearStart, -1)}`}
           className="flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900 px-2 py-1"
           aria-label="前年へ"
         >
@@ -40,10 +40,10 @@ export function YearNavigator({
           前年
         </Link>
         <p className="font-semibold text-sm">
-          {format(fromISO(yearStart), "yyyy年")}
+          {format(fromISO(viewYearStart), "yyyy年")}
         </p>
         <Link
-          href={`/?year=${addYearsISO(yearStart, 1)}`}
+          href={`/?year=${addYearsISO(viewYearStart, 1)}`}
           className="flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900 px-2 py-1"
           aria-label="翌年へ"
         >

@@ -12,6 +12,7 @@ import {
   fromISO,
   addDaysISO,
   addMonthsISO,
+  addYearsISO,
   getMonthStart,
 } from "@/lib/date";
 import { getHolidayName } from "@/lib/holidays";
@@ -51,7 +52,15 @@ export function YearlyShiftBoard({
     setCurrentShifts(shifts);
   }, [shifts]);
 
-  const days = useMemo(() => getYearDays(yearStart), [yearStart]);
+  // 前年〜翌年の3年分を繋げて表示（スクロールで年を跨げるように）
+  const days = useMemo(
+    () => [
+      ...getYearDays(addYearsISO(yearStart, -1)),
+      ...getYearDays(yearStart),
+      ...getYearDays(addYearsISO(yearStart, 1)),
+    ],
+    [yearStart]
+  );
 
   // 「今日」はhydration後にクライアント側で確定させる
   // （SSR時点のサーバー日付とブラウザ日付が食い違うとhydrationエラーで
@@ -91,15 +100,17 @@ export function YearlyShiftBoard({
     el.scrollTo({ left: Math.max(0, target), behavior: smooth ? "smooth" : "auto" });
   };
 
-  // マウント時（hydration後）に今日の位置へ一瞬で移動
+  // マウント時（hydration後）に基準位置へ一瞬で移動（当年なら今日、他の年ならその年の1月1日）
   // ※ PWA/モバイルでは初回レンダー直後のscrollToが無視されることがあるため、
   // 　描画2フレーム後と150ms後の計3回で念押しする
   useEffect(() => {
-    if (!todayISO || !days.includes(todayISO)) return;
+    if (!todayISO) return;
+    const anchor =
+      todayISO.slice(0, 4) === yearStart.slice(0, 4) ? todayISO : yearStart;
+    const idx = days.indexOf(anchor);
+    if (idx < 0) return;
     const el = scrollRef.current;
     if (!el) return;
-
-    const idx = days.indexOf(todayISO);
     const target = Math.max(
       0,
       NAME_W + idx * COL_W + COL_W / 2 - el.clientWidth / 2
@@ -162,7 +173,6 @@ export function YearlyShiftBoard({
     <div className="space-y-3">
       <YearNavigator
         centerDate={centerDate}
-        yearStart={yearStart}
         canToday={todayISO !== "" && days.includes(todayISO)}
         onScrollByDays={(n) => scrollToDate(addDaysISO(centerDate, n))}
         onScrollMonth={(n) =>
@@ -188,6 +198,7 @@ export function YearlyShiftBoard({
               const dayNum = fromISO(d).getDay();
               const holiday = getHolidayName(d);
               const isMonthFirst = d.endsWith("-01");
+              const isYearFirst = d.endsWith("-01-01");
               const colorClass =
                 dayNum === 0 || holiday
                   ? "text-red-600"
@@ -199,8 +210,14 @@ export function YearlyShiftBoard({
                   key={d}
                   className={`text-center text-[10px] pt-1 pb-1 leading-tight ${
                     isToday ? "bg-blue-50 font-bold rounded-t-lg" : ""
-                  } ${isMonthFirst ? "border-l-2 border-gray-300" : ""}`}
-                  title={`${format(fromISO(d), "M月d日")}${holiday ? ` ${holiday}` : ""}`}
+                  } ${
+                    isYearFirst
+                      ? "border-l-2 border-gray-400"
+                      : isMonthFirst
+                        ? "border-l-2 border-gray-300"
+                        : ""
+                  }`}
+                  title={`${format(fromISO(d), "yyyy年M月d日")}${holiday ? ` ${holiday}` : ""}`}
                 >
                   <p className={colorClass}>{DAY_LABELS[dayNum]}</p>
                   <p
@@ -208,7 +225,11 @@ export function YearlyShiftBoard({
                       isToday ? "text-blue-700" : "text-gray-500"
                     } mt-0.5`}
                   >
-                    {isMonthFirst ? format(fromISO(d), "M/1") : format(fromISO(d), "d")}
+                    {isYearFirst
+                      ? format(fromISO(d), "yyyy/M")
+                      : isMonthFirst
+                        ? format(fromISO(d), "M/1")
+                        : format(fromISO(d), "d")}
                   </p>
                 </div>
               );
